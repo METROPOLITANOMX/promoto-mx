@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-metropol-15ac1bd6-28f9-4819-88d0-648b51c295d1</string>
+    <string name="recaptcha_site_key" translatable="false">6Ld6S0AuAAAAAFknGxGfisRg_5__1wlsGtTG3XzX</string>
+</resources>

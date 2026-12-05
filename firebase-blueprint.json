@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "PilotProfile": {
+      "title": "PilotProfile",
+      "description": "Authenticated pilot profile and preferences under mx_v2_users",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nombre": { "type": "string" },
+        "dorsal": { "type": "integer" },
+        "colorHex": { "type": "string" },
+        "secondaryColorHex": { "type": "string" },
+        "modalidad": { "type": "string", "enum": ["MX", "SM", "RALLY"] },
+        "circuitoId": { "type": "string" },
+        "tourCompleted": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["PILOT"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nombre", "dorsal", "colorHex", "modalidad", "circuitoId", "role", "createdAt", "updatedAt"]
+    },
+    "GarageBike": {
+      "title": "GarageBike",
+      "description": "Pilot motorcycle or rally vehicle with maintenance lap counter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "brandModel": { "type": "string" },
+        "modalidad": { "type": "string", "enum": ["MX", "SM", "RALLY"] },
+        "totalLaps": { "type": "integer" },
+        "maintenanceIntervalLaps": { "type": "integer" },
+        "lastMaintenanceLap": { "type": "integer" },
+        "photoUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "brandModel", "modalidad", "totalLaps", "maintenanceIntervalLaps", "lastMaintenanceLap", "createdAt", "updatedAt"]
+    },
+    "SetupSheet": {
+      "title": "SetupSheet",
+      "description": "Promoto MX/SM or RC Rally setup sheet with track memory",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bikeId": { "type": "string" },
+        "name": { "type": "string" },
+        "circuitoId": { "type": "string" },
+        "clima": { "type": "string" },
+        "modalidad": { "type": "string", "enum": ["MX", "SM", "RALLY"] },
+        "forkOil": { "type": "string" },
+        "forkSpring": { "type": "string" },
+        "shockOil": { "type": "string" },
+        "shockSpring": { "type": "string" },
+        "gyroSetting": { "type": "string" },
+        "rideHeightMm": { "type": "number" },
+        "leanBarsMm": { "type": "number" },
+        "gearing": { "type": "string" },
+        "tires": { "type": "string" },
+        "diffFront": { "type": "string" },
+        "diffCenter": { "type": "string" },
+        "diffRear": { "type": "string" },
+        "camber": { "type": "string" },
+        "toe": { "type": "string" },
+        "bestLapMs": { "type": "integer" },
+        "cleanLapsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bikeId", "name", "circuitoId", "clima", "modalidad", "createdAt", "updatedAt"]
+    },
+    "LipoBattery": {
+      "title": "LipoBattery",
+      "description": "LiPo battery pack cycle tracking and voltage drop-off lap",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "capacityMah": { "type": "integer" },
+        "cells": { "type": "integer" },
+        "cycles": { "type": "integer" },
+        "dropOffLap": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "capacityMah", "cells", "cycles", "dropOffLap", "createdAt", "updatedAt"]
+    },
+    "LapSession": {
+      "title": "LapSession",
+      "description": "Completed timing session with lap list, out-of-time markers, and crash sectors",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "circuitoId": { "type": "string" },
+        "circuitoNombre": { "type": "string" },
+        "cuerdaMetros": { "type": "number" },
+        "mode": { "type": "string" },
+        "modalidad": { "type": "string" },
+        "bestLapMs": { "type": "integer" },
+        "top5AvgMs": { "type": "integer" },
+        "consistencyPct": { "type": "number" },
+        "crashesCount": { "type": "integer" },
+        "lapTimesMs": { "type": "array" },
+        "lapOutOfTime": { "type": "array" },
+        "crashSectorsPct": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "circuitoId", "circuitoNombre", "mode", "modalidad", "bestLapMs", "crashesCount", "lapTimesMs", "lapOutOfTime", "crashSectorsPct", "createdAt", "updatedAt"]
+    },
+    "CustomCircuit": {
+      "title": "CustomCircuit",
+      "description": "User-defined track layout with length in meters and sector profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nombre": { "type": "string" },
+        "cuerdaMetros": { "type": "number" },
+        "perfilTrazado": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nombre", "cuerdaMetros", "perfilTrazado", "createdAt", "updatedAt"]
+    },
+    "RaceRoom": {
+      "title": "RaceRoom",
+      "description": "Shared live race room with director control, flags, antenna status, and zonaPista",
+      "type": "object",
+      "properties": {
+        "directorUid": { "type": "string" },
+        "roomPublic": { "type": "boolean" },
+        "nombre": { "type": "string" },
+        "cuerdaMetros": { "type": "number" },
+        "perfilTrazado": { "type": "string" },
+        "estado": { "type": "string", "enum": ["entrenamiento", "warmup", "carrera", "parada"] },
+        "modo": { "type": "string", "enum": ["libre", "normal", "vidas3", "racha", "pen10", "consistencia"] },
+        "duracionSegundos": { "type": "integer" },
+        "bandera": { "type": "string", "enum": ["verde", "amarilla", "boxes", "ultima_vuelta"] },
+        "raceStartEpochMs": { "type": "integer" },
+        "holeshotPilotoId": { "type": "string" },
+        "holeshotNombre": { "type": "string" },
+        "zonaTop": { "type": "integer" },
+        "zonaBottom": { "type": "integer" },
+        "zonaLeft": { "type": "integer" },
+        "zonaRight": { "type": "integer" },
+        "ant1Online": { "type": "boolean" },
+        "ant1Command": { "type": "string" },
+        "ant2Online": { "type": "boolean" },
+        "ant2Command": { "type": "string" },
+        "radarOnline": { "type": "boolean" },
+        "radarDistanceM": { "type": "number" },
+        "radarMaxKmh": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["directorUid", "roomPublic", "nombre", "estado", "modo", "duracionSegundos", "bandera", "zonaTop", "zonaBottom", "zonaLeft", "zonaRight", "createdAt", "updatedAt"]
+    },
+    "RoomPilotState": {
+      "title": "RoomPilotState",
+      "description": "Live pilot timing state inside a race room",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomPublic": { "type": "boolean" },
+        "nombre": { "type": "string" },
+        "dorsal": { "type": "integer" },
+        "colorHex": { "type": "string" },
+        "secondaryColorHex": { "type": "string" },
+        "modalidad": { "type": "string" },
+        "lapsCount": { "type": "integer" },
+        "bestLapMs": { "type": "integer" },
+        "lastLapMs": { "type": "integer" },
+        "totalTimeMs": { "type": "integer" },
+        "crashes": { "type": "integer" },
+        "lives": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "pitBoardMsg": { "type": "string" },
+        "radioLocked": { "type": "boolean" },
+        "firstCrossEpochMs": { "type": "integer" },
+        "lastCrossEpochMs": { "type": "integer" },
+        "outOfTimeLaps": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomPublic", "nombre", "dorsal", "colorHex", "modalidad", "lapsCount", "crashes", "lives", "streak", "radioLocked", "createdAt", "updatedAt"]
+    },
+    "OpticalCapture": {
+      "title": "OpticalCapture",
+      "description": "Photo-finish or speed radar capture inside a race room",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomPublic": { "type": "boolean" },
+        "sourceAntenna": { "type": "string", "enum": ["ant_1", "ant_2", "radar"] },
+        "detectedDorsal": { "type": "integer" },
+        "assignedPilotoId": { "type": "string" },
+        "assignedNombre": { "type": "string" },
+        "colorMatchPct": { "type": "integer" },
+        "lapTimeMs": { "type": "integer" },
+        "speedKmh": { "type": "number" },
+        "isHoleshot": { "type": "boolean" },
+        "outOfTime": { "type": "boolean" },
+        "thumbnailBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomPublic", "sourceAntenna", "colorMatchPct", "lapTimeMs", "isHoleshot", "outOfTime", "createdAt", "updatedAt"]
+    },
+    "WorldRankingEntry": {
+      "title": "WorldRankingEntry",
+      "description": "Global MX/SM/Rally weekly lap record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "publicEntry": { "type": "boolean" },
+        "nombre": { "type": "string" },
+        "dorsal": { "type": "integer" },
+        "modalidad": { "type": "string", "enum": ["MX", "SM", "RALLY"] },
+        "circuitoId": { "type": "string" },
+        "circuitoNombre": { "type": "string" },
+        "bestLapMs": { "type": "integer" },
+        "speedKmh": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "publicEntry", "nombre", "dorsal", "modalidad", "circuitoId", "circuitoNombre", "bestLapMs", "createdAt", "updatedAt"]
+    },
+    "BetaReport": {
+      "title": "BetaReport",
+      "description": "Beta feedback bug or idea report",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nombre": { "type": "string" },
+        "vistaActiva": { "type": "string" },
+        "mensaje": { "type": "string" },
+        "deviceInfo": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nombre", "vistaActiva", "mensaje", "status", "createdAt", "updatedAt"]
+    },
+    "JefaDailyQuota": {
+      "title": "JefaDailyQuota",
+      "description": "Shared daily Team Principal AI consultation counter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "usedCount": { "type": "integer" },
+        "dailyLimit": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "usedCount", "dailyLimit", "createdAt", "updatedAt"]
+    },
+    "GlobalConfig": {
+      "title": "GlobalConfig",
+      "description": "Global platform configuration managed by admins",
+      "type": "object",
+      "properties": {
+        "jefaLimiteDiario": { "type": "integer" },
+        "officialCircuitName": { "type": "string" },
+        "officialCircuitLengthM": { "type": "number" },
+        "officialCircuitProfile": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jefaLimiteDiario", "officialCircuitName", "officialCircuitProfile", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/mx_v2_users/{userId}": {
+      "schema": { "$ref": "#/entities/PilotProfile" },
+      "description": "Pilot profile isolated under mx_v2"
+    },
+    "/mx_v2_users/{userId}/bikes/{bikeId}": {
+      "schema": { "$ref": "#/entities/GarageBike" },
+      "description": "Pilot motorcycles and maintenance counters"
+    },
+    "/mx_v2_users/{userId}/setups/{setupId}": {
+      "schema": { "$ref": "#/entities/SetupSheet" },
+      "description": "Saved MX/SM/Rally setup sheets"
+    },
+    "/mx_v2_users/{userId}/lipos/{lipoId}": {
+      "schema": { "$ref": "#/entities/LipoBattery" },
+      "description": "Pilot LiPo battery cycle and drop-off tracker"
+    },
+    "/mx_v2_users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LapSession" },
+      "description": "Pilot lap sessions and sector crash telemetry"
+    },
+    "/mx_v2_users/{userId}/circuits/{circuitId}": {
+      "schema": { "$ref": "#/entities/CustomCircuit" },
+      "description": "Pilot custom tracks and sector profiles"
+    },
+    "/mx_v2_salas/{circuitoId}": {
+      "schema": { "$ref": "#/entities/RaceRoom" },
+      "description": "Live race room state and optical antenna calibration"
+    },
+    "/mx_v2_salas/{circuitoId}/pilotos/{pilotoUid}": {
+      "schema": { "$ref": "#/entities/RoomPilotState" },
+      "description": "Live pilot standings in race room"
+    },
+    "/mx_v2_salas/{circuitoId}/capturas/{captureId}": {
+      "schema": { "$ref": "#/entities/OpticalCapture" },
+      "description": "Optical photo-finish and speed radar captures"
+    },
+    "/mx_v2_ranking_mundial/{entryId}": {
+      "schema": { "$ref": "#/entities/WorldRankingEntry" },
+      "description": "Global paddock leaderboard entries"
+    },
+    "/mx_v2_buzon_beta/{reportId}": {
+      "schema": { "$ref": "#/entities/BetaReport" },
+      "description": "Beta feedback and bug reports"
+    },
+    "/mx_v2_jefa_quota/{dateKey}": {
+      "schema": { "$ref": "#/entities/JefaDailyQuota" },
+      "description": "Shared daily Team Principal Gemini consultation counter"
+    },
+    "/mx_v2_config/{configId}": {
+      "schema": { "$ref": "#/entities/GlobalConfig" },
+      "description": "Global platform configuration"
+    }
+  }
+}

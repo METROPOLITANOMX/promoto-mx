@@ -1,0 +1,6 @@
+{
+  "name": "Metropolitano MX",
+  "description": "Plataforma de telemetría, cronometraje óptico, garaje de setups, ingeniero de pista por voz con Gemini y dirección de carrera en tiempo real para RC MX, SM y Rally.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token &&
+         request.auth.token.email == 'richibikergsx@gmail.com' &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // --- Validation Helpers (1:1 parity with Kotlin data models) ---
+
+    function isValidPilotProfile(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.nombre, 1, 40) &&
+             data.dorsal is int && data.dorsal >= 0 && data.dorsal <= 999 &&
+             isBoundedString(data.colorHex, 4, 16) &&
+             (!('secondaryColorHex' in data) || isBoundedString(data.secondaryColorHex, 4, 16)) &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             isBoundedString(data.circuitoId, 1, 64) &&
+             (!('tourCompleted' in data) || data.tourCompleted is bool) &&
+             data.role == 'PILOT' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGarageBike(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.brandModel, 1, 64) &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             data.totalLaps is int && data.totalLaps >= 0 && data.totalLaps <= 1000000 &&
+             data.maintenanceIntervalLaps is int && data.maintenanceIntervalLaps >= 1 && data.maintenanceIntervalLaps <= 10000 &&
+             data.lastMaintenanceLap is int && data.lastMaintenanceLap >= 0 && data.lastMaintenanceLap <= 1000000 &&
+             (!('photoUri' in data) || isBoundedString(data.photoUri, 0, 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSetupSheet(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.bikeId, 1, 128) &&
+             isBoundedString(data.name, 1, 64) &&
+             isBoundedString(data.circuitoId, 1, 64) &&
+             isBoundedString(data.clima, 1, 40) &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             (!('forkOil' in data) || isBoundedString(data.forkOil, 0, 40)) &&
+             (!('forkSpring' in data) || isBoundedString(data.forkSpring, 0, 40)) &&
+             (!('shockOil' in data) || isBoundedString(data.shockOil, 0, 40)) &&
+             (!('shockSpring' in data) || isBoundedString(data.shockSpring, 0, 40)) &&
+             (!('gyroSetting' in data) || isBoundedString(data.gyroSetting, 0, 40)) &&
+             (!('rideHeightMm' in data) || (data.rideHeightMm is number && data.rideHeightMm >= 0 && data.rideHeightMm <= 200)) &&
+             (!('leanBarsMm' in data) || (data.leanBarsMm is number && data.leanBarsMm >= 0 && data.leanBarsMm <= 100)) &&
+             (!('gearing' in data) || isBoundedString(data.gearing, 0, 40)) &&
+             (!('tires' in data) || isBoundedString(data.tires, 0, 64)) &&
+             (!('diffFront' in data) || isBoundedString(data.diffFront, 0, 40)) &&
+             (!('diffCenter' in data) || isBoundedString(data.diffCenter, 0, 40)) &&
+             (!('diffRear' in data) || isBoundedString(data.diffRear, 0, 40)) &&
+             (!('camber' in data) || isBoundedString(data.camber, 0, 40)) &&
+             (!('toe' in data) || isBoundedString(data.toe, 0, 40)) &&
+             (!('bestLapMs' in data) || (data.bestLapMs is int && data.bestLapMs >= 0 && data.bestLapMs <= 3600000)) &&
+             (!('cleanLapsCount' in data) || (data.cleanLapsCount is int && data.cleanLapsCount >= 0 && data.cleanLapsCount <= 10000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLipoBattery(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.label, 1, 48) &&
+             data.capacityMah is int && data.capacityMah >= 500 && data.capacityMah <= 25000 &&
+             data.cells is int && data.cells >= 1 && data.cells <= 8 &&
+             data.cycles is int && data.cycles >= 0 && data.cycles <= 10000 &&
+             data.dropOffLap is int && data.dropOffLap >= 0 && data.dropOffLap <= 500 &&
+             (!('notes' in data) || isBoundedString(data.notes, 0, 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLapSession(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.circuitoId, 1, 64) &&
+             isBoundedString(data.circuitoNombre, 1, 64) &&
+             (!('cuerdaMetros' in data) || (data.cuerdaMetros is number && data.cuerdaMetros >= 0 && data.cuerdaMetros <= 10000)) &&
+             isBoundedString(data.mode, 1, 32) &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             data.bestLapMs is int && data.bestLapMs >= 0 && data.bestLapMs <= 3600000 &&
+             (!('top5AvgMs' in data) || (data.top5AvgMs is int && data.top5AvgMs >= 0 && data.top5AvgMs <= 3600000)) &&
+             (!('consistencyPct' in data) || (data.consistencyPct is number && data.consistencyPct >= 0 && data.consistencyPct <= 100)) &&
+             data.crashesCount is int && data.crashesCount >= 0 && data.crashesCount <= 1000 &&
+             data.lapTimesMs is list && data.lapTimesMs.size() <= 200 && (data.lapTimesMs.size() == 0 || data.lapTimesMs[0] is int) &&
+             data.lapOutOfTime is list && data.lapOutOfTime.size() <= 200 && (data.lapOutOfTime.size() == 0 || data.lapOutOfTime[0] is bool) &&
+             data.crashSectorsPct is list && data.crashSectorsPct.size() <= 50 && (data.crashSectorsPct.size() == 0 || data.crashSectorsPct[0] is int) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomCircuit(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.nombre, 1, 64) &&
+             data.cuerdaMetros is number && data.cuerdaMetros >= 0 && data.cuerdaMetros <= 10000 &&
+             isBoundedString(data.perfilTrazado, 1, 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRaceRoom(data) {
+      return isBoundedString(data.directorUid, 1, 128) &&
+             data.roomPublic is bool &&
+             isBoundedString(data.nombre, 1, 64) &&
+             (!('cuerdaMetros' in data) || (data.cuerdaMetros is number && data.cuerdaMetros >= 0 && data.cuerdaMetros <= 10000)) &&
+             (!('perfilTrazado' in data) || isBoundedString(data.perfilTrazado, 0, 400)) &&
+             data.estado in ['entrenamiento', 'warmup', 'carrera', 'parada'] &&
+             data.modo in ['libre', 'normal', 'vidas3', 'racha', 'pen10', 'consistencia'] &&
+             data.duracionSegundos is int && data.duracionSegundos >= 0 && data.duracionSegundos <= 86400 &&
+             data.bandera in ['verde', 'amarilla', 'boxes', 'ultima_vuelta'] &&
+             (!('raceStartEpochMs' in data) || (data.raceStartEpochMs is int && data.raceStartEpochMs >= 0)) &&
+             (!('holeshotPilotoId' in data) || isBoundedString(data.holeshotPilotoId, 0, 128)) &&
+             (!('holeshotNombre' in data) || isBoundedString(data.holeshotNombre, 0, 40)) &&
+             data.zonaTop is int && data.zonaTop >= 0 && data.zonaTop <= 95 &&
+             data.zonaBottom is int && data.zonaBottom >= 5 && data.zonaBottom <= 100 &&
+             data.zonaLeft is int && data.zonaLeft >= 0 && data.zonaLeft <= 95 &&
+             data.zonaRight is int && data.zonaRight >= 5 && data.zonaRight <= 100 &&
+             (!('ant1Online' in data) || data.ant1Online is bool) &&
+             (!('ant1Command' in data) || isBoundedString(data.ant1Command, 0, 40)) &&
+             (!('ant2Online' in data) || data.ant2Online is bool) &&
+             (!('ant2Command' in data) || isBoundedString(data.ant2Command, 0, 40)) &&
+             (!('radarOnline' in data) || data.radarOnline is bool) &&
+             (!('radarDistanceM' in data) || (data.radarDistanceM is number && data.radarDistanceM >= 0.5 && data.radarDistanceM <= 500)) &&
+             (!('radarMaxKmh' in data) || (data.radarMaxKmh is number && data.radarMaxKmh >= 0 && data.radarMaxKmh <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoomPilotState(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             data.roomPublic is bool &&
+             isBoundedString(data.nombre, 1, 40) &&
+             data.dorsal is int && data.dorsal >= 0 && data.dorsal <= 999 &&
+             isBoundedString(data.colorHex, 4, 16) &&
+             (!('secondaryColorHex' in data) || isBoundedString(data.secondaryColorHex, 4, 16)) &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             data.lapsCount is int && data.lapsCount >= 0 && data.lapsCount <= 1000 &&
+             (!('bestLapMs' in data) || (data.bestLapMs is int && data.bestLapMs >= 0 && data.bestLapMs <= 3600000)) &&
+             (!('lastLapMs' in data) || (data.lastLapMs is int && data.lastLapMs >= 0 && data.lastLapMs <= 3600000)) &&
+             (!('totalTimeMs' in data) || (data.totalTimeMs is int && data.totalTimeMs >= 0)) &&
+             data.crashes is int && data.crashes >= 0 && data.crashes <= 1000 &&
+             data.lives is int && data.lives >= 0 && data.lives <= 99 &&
+             data.streak is int && data.streak >= 0 && data.streak <= 1000 &&
+             (!('pitBoardMsg' in data) || isBoundedString(data.pitBoardMsg, 0, 64)) &&
+             data.radioLocked is bool &&
+             (!('firstCrossEpochMs' in data) || (data.firstCrossEpochMs is int && data.firstCrossEpochMs >= 0)) &&
+             (!('lastCrossEpochMs' in data) || (data.lastCrossEpochMs is int && data.lastCrossEpochMs >= 0)) &&
+             (!('outOfTimeLaps' in data) || (data.outOfTimeLaps is int && data.outOfTimeLaps >= 0 && data.outOfTimeLaps <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOpticalCapture(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             data.roomPublic is bool &&
+             data.sourceAntenna in ['ant_1', 'ant_2', 'radar'] &&
+             (!('detectedDorsal' in data) || (data.detectedDorsal is int && data.detectedDorsal >= 0 && data.detectedDorsal <= 999)) &&
+             (!('assignedPilotoId' in data) || isBoundedString(data.assignedPilotoId, 0, 128)) &&
+             (!('assignedNombre' in data) || isBoundedString(data.assignedNombre, 0, 40)) &&
+             data.colorMatchPct is int && data.colorMatchPct >= 0 && data.colorMatchPct <= 100 &&
+             data.lapTimeMs is int && data.lapTimeMs >= 0 && data.lapTimeMs <= 3600000 &&
+             (!('speedKmh' in data) || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 500)) &&
+             data.isHoleshot is bool &&
+             data.outOfTime is bool &&
+             (!('thumbnailBase64' in data) || isBoundedString(data.thumbnailBase64, 0, 120000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorldRankingEntry(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             data.publicEntry is bool &&
+             isBoundedString(data.nombre, 1, 40) &&
+             data.dorsal is int && data.dorsal >= 0 && data.dorsal <= 999 &&
+             data.modalidad in ['MX', 'SM', 'RALLY'] &&
+             isBoundedString(data.circuitoId, 1, 64) &&
+             isBoundedString(data.circuitoNombre, 1, 64) &&
+             data.bestLapMs is int && data.bestLapMs >= 1000 && data.bestLapMs <= 3600000 &&
+             (!('speedKmh' in data) || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBetaReport(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.nombre, 1, 40) &&
+             isBoundedString(data.vistaActiva, 1, 64) &&
+             isBoundedString(data.mensaje, 3, 500) &&
+             (!('deviceInfo' in data) || isBoundedString(data.deviceInfo, 0, 200)) &&
+             data.status in ['OPEN', 'REVIEWED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJefaDailyQuota(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.dateKey, 8, 16) &&
+             data.usedCount is int && data.usedCount >= 0 && data.usedCount <= 500 &&
+             data.dailyLimit is int && data.dailyLimit >= 1 && data.dailyLimit <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGlobalConfig(data) {
+      return data.jefaLimiteDiario is int && data.jefaLimiteDiario >= 1 && data.jefaLimiteDiario <= 500 &&
+             isBoundedString(data.officialCircuitName, 1, 64) &&
+             (!('officialCircuitLengthM' in data) || (data.officialCircuitLengthM is number && data.officialCircuitLengthM >= 0 && data.officialCircuitLengthM <= 10000)) &&
+             isBoundedString(data.officialCircuitProfile, 1, 400) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules (Strictly isolated under mx_v2_*) ---
+
+    match /admins/{adminUid} {
+      allow get: if isOwner(adminUid);
+      allow list, write: if false;
+    }
+
+    match /mx_v2_users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'nombre', 'dorsal', 'colorHex', 'modalidad', 'circuitoId', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nombre', 'dorsal', 'colorHex', 'secondaryColorHex', 'modalidad', 'circuitoId', 'tourCompleted', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidPilotProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().role == existing().role &&
+                       isValidPilotProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'dorsal', 'colorHex', 'secondaryColorHex', 'modalidad', 'circuitoId', 'tourCompleted', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /bikes/{bikeId} {
+        allow get: if isValidId(bikeId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(bikeId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'brandModel', 'modalidad', 'totalLaps', 'maintenanceIntervalLaps', 'lastMaintenanceLap', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'brandModel', 'modalidad', 'totalLaps', 'maintenanceIntervalLaps', 'lastMaintenanceLap', 'photoUri', 'createdAt', 'updatedAt']) &&
+                         isValidGarageBike(incoming());
+        allow update: if isValidId(bikeId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidGarageBike(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['brandModel', 'modalidad', 'totalLaps', 'maintenanceIntervalLaps', 'lastMaintenanceLap', 'photoUri', 'updatedAt']);
+        allow delete: if isValidId(bikeId) && isOwner(userId);
+      }
+
+      match /setups/{setupId} {
+        allow get: if isValidId(setupId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(setupId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'bikeId', 'name', 'circuitoId', 'clima', 'modalidad', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'bikeId', 'name', 'circuitoId', 'clima', 'modalidad', 'forkOil', 'forkSpring', 'shockOil', 'shockSpring', 'gyroSetting', 'rideHeightMm', 'leanBarsMm', 'gearing', 'tires', 'diffFront', 'diffCenter', 'diffRear', 'camber', 'toe', 'bestLapMs', 'cleanLapsCount', 'createdAt', 'updatedAt']) &&
+                         isValidSetupSheet(incoming());
+        allow update: if isValidId(setupId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSetupSheet(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bikeId', 'name', 'circuitoId', 'clima', 'modalidad', 'forkOil', 'forkSpring', 'shockOil', 'shockSpring', 'gyroSetting', 'rideHeightMm', 'leanBarsMm', 'gearing', 'tires', 'diffFront', 'diffCenter', 'diffRear', 'camber', 'toe', 'bestLapMs', 'cleanLapsCount', 'updatedAt']);
+        allow delete: if isValidId(setupId) && isOwner(userId);
+      }
+
+      match /lipos/{lipoId} {
+        allow get: if isValidId(lipoId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(lipoId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'label', 'capacityMah', 'cells', 'cycles', 'dropOffLap', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'capacityMah', 'cells', 'cycles', 'dropOffLap', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidLipoBattery(incoming());
+        allow update: if isValidId(lipoId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLipoBattery(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'capacityMah', 'cells', 'cycles', 'dropOffLap', 'notes', 'updatedAt']);
+        allow delete: if isValidId(lipoId) && isOwner(userId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(sessionId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'circuitoId', 'circuitoNombre', 'mode', 'modalidad', 'bestLapMs', 'crashesCount', 'lapTimesMs', 'lapOutOfTime', 'crashSectorsPct', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'circuitoId', 'circuitoNombre', 'cuerdaMetros', 'mode', 'modalidad', 'bestLapMs', 'top5AvgMs', 'consistencyPct', 'crashesCount', 'lapTimesMs', 'lapOutOfTime', 'crashSectorsPct', 'createdAt', 'updatedAt']) &&
+                         isValidLapSession(incoming());
+        allow update: if isValidId(sessionId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLapSession(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['cuerdaMetros', 'bestLapMs', 'top5AvgMs', 'consistencyPct', 'crashesCount', 'lapTimesMs', 'lapOutOfTime', 'crashSectorsPct', 'updatedAt']);
+        allow delete: if isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /circuits/{circuitId} {
+        allow get: if isValidId(circuitId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(circuitId) && isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'nombre', 'cuerdaMetros', 'perfilTrazado', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'nombre', 'cuerdaMetros', 'perfilTrazado', 'createdAt', 'updatedAt']) &&
+                         isValidCustomCircuit(incoming());
+        allow update: if isValidId(circuitId) && isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCustomCircuit(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'cuerdaMetros', 'perfilTrazado', 'updatedAt']);
+        allow delete: if isValidId(circuitId) && isOwner(userId);
+      }
+    }
+
+    match /mx_v2_salas/{circuitoId} {
+      allow get: if isValidId(circuitoId) && isSignedIn() && (existing().roomPublic == true || existing().directorUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().roomPublic == true || existing().directorUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(circuitoId) && isSignedIn() &&
+                       incoming().directorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['directorUid', 'roomPublic', 'nombre', 'estado', 'modo', 'duracionSegundos', 'bandera', 'zonaTop', 'zonaBottom', 'zonaLeft', 'zonaRight', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['directorUid', 'roomPublic', 'nombre', 'cuerdaMetros', 'perfilTrazado', 'estado', 'modo', 'duracionSegundos', 'bandera', 'raceStartEpochMs', 'holeshotPilotoId', 'holeshotNombre', 'zonaTop', 'zonaBottom', 'zonaLeft', 'zonaRight', 'ant1Online', 'ant1Command', 'ant2Online', 'ant2Command', 'radarOnline', 'radarDistanceM', 'radarMaxKmh', 'createdAt', 'updatedAt']) &&
+                       isValidRaceRoom(incoming());
+
+      allow update: if isValidId(circuitoId) && isSignedIn() &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRaceRoom(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (existing().directorUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'cuerdaMetros', 'perfilTrazado', 'estado', 'modo', 'duracionSegundos', 'bandera', 'raceStartEpochMs', 'holeshotPilotoId', 'holeshotNombre', 'zonaTop', 'zonaBottom', 'zonaLeft', 'zonaRight', 'ant1Online', 'ant1Command', 'ant2Online', 'ant2Command', 'radarOnline', 'radarDistanceM', 'radarMaxKmh', 'directorUid', 'roomPublic', 'updatedAt'])) ||
+                         (existing().roomPublic == true &&
+                           incoming().directorUid == existing().directorUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['holeshotPilotoId', 'holeshotNombre', 'ant1Online', 'ant1Command', 'ant2Online', 'ant2Command', 'radarOnline', 'radarMaxKmh', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(circuitoId) && (existing().directorUid == request.auth.uid || isAdmin());
+
+      match /pilotos/{pilotoUid} {
+        allow get: if isValidId(pilotoUid) && isSignedIn() && (existing().roomPublic == true || isOwner(pilotoUid) || isAdmin());
+        allow list: if isSignedIn() && (existing().roomPublic == true || existing().userId == request.auth.uid || isAdmin());
+
+        allow create: if isValidId(pilotoUid) && isOwner(pilotoUid) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'roomPublic', 'nombre', 'dorsal', 'colorHex', 'modalidad', 'lapsCount', 'crashes', 'lives', 'streak', 'radioLocked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'roomPublic', 'nombre', 'dorsal', 'colorHex', 'secondaryColorHex', 'modalidad', 'lapsCount', 'bestLapMs', 'lastLapMs', 'totalTimeMs', 'crashes', 'lives', 'streak', 'pitBoardMsg', 'radioLocked', 'firstCrossEpochMs', 'lastCrossEpochMs', 'outOfTimeLaps', 'createdAt', 'updatedAt']) &&
+                         isValidRoomPilotState(incoming());
+
+        allow update: if isValidId(pilotoUid) && isSignedIn() &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidRoomPilotState(incoming()) &&
+                         (
+                           isAdmin() ||
+                           (isOwner(pilotoUid) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'dorsal', 'colorHex', 'secondaryColorHex', 'modalidad', 'lapsCount', 'bestLapMs', 'lastLapMs', 'totalTimeMs', 'crashes', 'lives', 'streak', 'pitBoardMsg', 'firstCrossEpochMs', 'lastCrossEpochMs', 'outOfTimeLaps', 'updatedAt'])) ||
+                           (get(/databases/$(database)/documents/mx_v2_salas/$(circuitoId)).data.directorUid == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['lapsCount', 'bestLapMs', 'lastLapMs', 'totalTimeMs', 'crashes', 'lives', 'streak', 'pitBoardMsg', 'radioLocked', 'firstCrossEpochMs', 'lastCrossEpochMs', 'outOfTimeLaps', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(pilotoUid) && (isOwner(pilotoUid) || isAdmin());
+      }
+
+      match /capturas/{captureId} {
+        allow get: if isValidId(captureId) && isSignedIn() && (existing().roomPublic == true || existing().userId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && (existing().roomPublic == true || existing().userId == request.auth.uid || isAdmin());
+
+        allow create: if isValidId(captureId) && isSignedIn() &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'roomPublic', 'sourceAntenna', 'colorMatchPct', 'lapTimeMs', 'isHoleshot', 'outOfTime', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'roomPublic', 'sourceAntenna', 'detectedDorsal', 'assignedPilotoId', 'assignedNombre', 'colorMatchPct', 'lapTimeMs', 'speedKmh', 'isHoleshot', 'outOfTime', 'thumbnailBase64', 'createdAt', 'updatedAt']) &&
+                         isValidOpticalCapture(incoming());
+
+        allow update: if isValidId(captureId) && isSignedIn() &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidOpticalCapture(incoming()) &&
+                         (isAdmin() || get(/databases/$(database)/documents/mx_v2_salas/$(circuitoId)).data.directorUid == request.auth.uid || existing().userId == request.auth.uid) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['detectedDorsal', 'assignedPilotoId', 'assignedNombre', 'isHoleshot', 'outOfTime', 'updatedAt']);
+
+        allow delete: if isValidId(captureId) && (existing().userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /mx_v2_ranking_mundial/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && (existing().publicEntry == true || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (existing().publicEntry == true || existing().userId == request.auth.uid);
+
+      allow create: if isValidId(entryId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'publicEntry', 'nombre', 'dorsal', 'modalidad', 'circuitoId', 'circuitoNombre', 'bestLapMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'publicEntry', 'nombre', 'dorsal', 'modalidad', 'circuitoId', 'circuitoNombre', 'bestLapMs', 'speedKmh', 'createdAt', 'updatedAt']) &&
+                       isValidWorldRankingEntry(incoming());
+
+      allow update: if isValidId(entryId) && isSignedIn() &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidWorldRankingEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'dorsal', 'bestLapMs', 'speedKmh', 'updatedAt']);
+
+      allow delete: if isValidId(entryId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /mx_v2_buzon_beta/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(reportId) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['userId', 'nombre', 'vistaActiva', 'mensaje', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'nombre', 'vistaActiva', 'mensaje', 'deviceInfo', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidBetaReport(incoming());
+
+      allow update: if isValidId(reportId) && isAdmin() &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidBetaReport(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /mx_v2_jefa_quota/{dateKey} {
+      allow get: if isValidId(dateKey) && isSignedIn();
+      allow list: if false;
+
+      allow create: if isValidId(dateKey) && isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'usedCount', 'dailyLimit', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'usedCount', 'dailyLimit', 'createdAt', 'updatedAt']) &&
+                       isValidJefaDailyQuota(incoming());
+
+      allow update: if isValidId(dateKey) && isSignedIn() &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidJefaDailyQuota(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (incoming().dailyLimit == existing().dailyLimit &&
+                          incoming().usedCount == existing().usedCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'usedCount', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(dateKey) && isAdmin();
+    }
+
+    match /mx_v2_config/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(configId) && (isAdmin() || configId == 'global') && isSignedIn() &&
+                       incoming().keys().hasAll(['jefaLimiteDiario', 'officialCircuitName', 'officialCircuitProfile', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['jefaLimiteDiario', 'officialCircuitName', 'officialCircuitLengthM', 'officialCircuitProfile', 'createdAt', 'updatedAt']) &&
+                       isValidGlobalConfig(incoming());
+
+      allow update: if isValidId(configId) && isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidGlobalConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['jefaLimiteDiario', 'officialCircuitName', 'officialCircuitLengthM', 'officialCircuitProfile', 'updatedAt']);
+
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+  }
+}
